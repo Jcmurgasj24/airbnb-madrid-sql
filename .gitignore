@@ -13,11 +13,19 @@ __pycache__/
 .vscode/
 *.pdf
 
-# Datos del proyecto: descargar y regenerar localmente
+# Datos originales: descargarlos localmente, nunca subirlos
 data/raw/**
-data/clean/**
 !data/raw/README.md
+
+# CSV detallados: mantenerlos locales y regenerables
+data/clean/**
 !data/clean/README.md
+!data/clean/bi/
+data/clean/bi/**
+!data/clean/bi/README.md
+!data/clean/bi/ocupacion_mensual.csv
+!data/clean/bi/resenas_mensuales.csv
+!data/clean/bi/anfitriones_segmentos.csv
 
 # Exportaciones locales
 *.log
