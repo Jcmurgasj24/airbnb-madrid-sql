@@ -4,7 +4,7 @@ Proyecto personal de análisis del mercado de alojamientos de corta estancia en 
 
 ## Fuente de datos
 
-Los datos se descargan desde [Inside Airbnb - Get the Data](https://insideairbnb.com/get-the-data/), seleccionando Madrid, Comunidad de Madrid, Spain. Descarga los CSV listings, calendar y reviews de un mismo snapshot, descomprímelos si es necesario y guárdalos como `listings.csv`, `calendar.csv` y `reviews.csv` en `data/raw/`. Anota la fecha de captura: los resultados dependen del snapshot. Inside Airbnb solicita atribución y publica los conjuntos descargables bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); consulta también sus [políticas de datos](https://insideairbnb.com/data-policies/). Los CSV no se redistribuyen aquí.
+Los datos se descargan desde [Inside Airbnb - Get the Data](https://insideairbnb.com/get-the-data/), seleccionando Madrid, Comunidad de Madrid, Spain. Descarga los CSV listings, calendar y reviews de un mismo snapshot, descomprímelos si es necesario y guárdalos como `listings.csv`, `calendar.csv` y `reviews.csv` en `data/raw/`. Anota la fecha de captura: los resultados dependen del snapshot. Inside Airbnb solicita atribución y publica los conjuntos descargables bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); consulta también sus [políticas de datos](https://insideairbnb.com/data-policies/). Los archivos originales no se redistribuyen aquí.
 
 ## Pipeline reproducible
 
@@ -28,7 +28,7 @@ En Windows, activa el entorno con `.venv\Scripts\activate`.
 2. Ejecuta `notebooks/00_prueba.ipynb` para revisar dependencias.
 3. Ejecuta `notebooks/01_exploracion.ipynb`. Lee listings, solo listing_id del calendario y campos de identificación/fecha de reviews; no carga el texto de reseñas.
 4. Ejecuta `notebooks/02_limpieza.ipynb`. Limpia precios, fechas y valores seleccionados de listings; elimina IDs duplicados y precios inválidos. Salida: `data/clean/listings_clean.csv`.
-5. Ejecuta `notebooks/03_limpieza_calendar_reviews.ipynb`. Procesa calendar en bloques de 1 millón de filas, limita filas a alojamientos válidos y convierte available t/f a 1/0. Filtra y deduplica reviews, conservando IDs y fecha. Salidas: `calendar_clean.csv` y `reviews_clean.csv` en data/clean/. La vista previa del calendario no es una salida final.
+5. Ejecuta `notebooks/03_limpieza_calendar_reviews.ipynb`. Procesa calendar en bloques de un millón de filas, limita filas a alojamientos válidos y convierte available t/f a 1/0. Filtra y deduplica reviews, conservando IDs y fecha. Salidas: calendar_clean.csv y reviews_clean.csv en data/clean/. La vista previa del calendario no es una salida final.
 
 ### 3. MySQL y carga
 
@@ -40,7 +40,9 @@ En Windows, activa el entorno con `.venv\Scripts\activate`.
 
 9. Ejecuta `sql/03_validacion.sql` para comprobar conteos y relaciones huérfanas.
 10. Ejecuta `sql/02_analisis.sql` para explorar precios y oferta por zona/tipo, anfitriones, ocupación aproximada, reseñas e ingresos indicativos.
-11. Ejecuta `notebooks/05_analisis_modelos.ipynb` para gráficos, estimaciones, modelo de precio y tablas agregadas. Los gráficos se guardan en docs/ y los CSV BI en data/clean/bi/ (no versionados).
+11. Ejecuta `notebooks/05_analisis_modelos.ipynb` para gráficos, estimaciones, modelo de precio y tablas agregadas. Los gráficos se guardan en docs/ y las exportaciones en data/clean/bi/.
+
+En Git solo se incluyen tres exportaciones BI pequeñas y agregadas: ocupación mensual, reseñas mensuales y segmentos de anfitriones. Sus columnas y cálculos se explican en [data/clean/bi/README.md](data/clean/bi/README.md). Los datos por alojamiento/reseña (incluidos IDs o coordenadas) y los archivos originales permanecen locales; no se publican en el repositorio.
 
 La ocupación e ingresos son aproximaciones derivadas de disponibilidad y precio publicado, no reservas ni ingresos reales. La disponibilidad puede incluir bloqueos del anfitrión.
 
@@ -48,17 +50,19 @@ La ocupación e ingresos son aproximaciones derivadas de disponibilidad y precio
 
 ```text
 .
-├── data/       # CSV raw y clean locales, excluidos de Git y regenerables
-├── docs/       # Gráficos, diagrama ER y modelo editable de Workbench
-├── notebooks/  # Inspección, limpieza, carga y análisis
-├── sql/        # Esquema, validación y consultas analíticas
+├── data/
+│   ├── raw/       # CSV originales, locales y excluidos de Git
+│   └── clean/     # Datos detallados locales; bi/ conserva solo tres agregados públicos
+├── docs/          # Gráficos, diagrama ER y modelo editable de Workbench
+├── notebooks/     # Inspección, limpieza, carga y análisis
+├── sql/           # Esquema, validación y consultas analíticas
 ├── .env.example
 ├── requirements.txt
 └── README.md
 ```
 
-`.env`, CSV de data/, PDF del informe y entornos locales venv/ y source/ se mantienen fuera del repositorio. .vscode/ y .DS_Store son configuración/metadatos locales. Las carpetas vacías dashboards/ y src/ son reservadas; no intervienen en el pipeline actual. El modelo conecta hosts 1:N listings; listings 1:N calendar y reviews. Diagrama: docs/Diagrama_Er.png; modelo editable: docs/MODELO_ER.PNG.mwb.
+`.env`, los CSV raw y clean de detalle, `listings_bi.csv`, el PDF del informe y los entornos locales venv/ y source/ se mantienen fuera del repositorio. También quedan excluidos .vscode/, .DS_Store y las carpetas vacías dashboards/ y src/, que no forman parte del pipeline actual. El modelo conecta hosts 1:N listings; listings 1:N calendar y reviews. Diagrama: docs/Diagrama_Er.png; modelo editable: docs/MODELO_ER.PNG.mwb.
 
 ## Limitaciones
 
-Los resultados dependen de la captura y la limpieza. El precio publicado no es el pagado; disponibilidad no confirma reservas y las reseñas son una señal parcial de actividad.
+Los resultados dependen de la captura y la limpieza. El precio publicado no es el pagado; la disponibilidad no confirma reservas y las reseñas son una señal parcial de actividad.
