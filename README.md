@@ -1,57 +1,64 @@
 # Airbnb Madrid: análisis del mercado con SQL
 
-Proyecto personal de análisis del mercado de alojamientos de corta estancia en Madrid. El flujo combina preparación de datos con Python, almacenamiento relacional en MySQL y consultas SQL para estudiar precios, oferta, ocupación estimada y reseñas.
+Proyecto personal de análisis del mercado de alojamientos de corta estancia en Madrid. El flujo prepara datos con Python, los almacena en MySQL y los estudia con SQL y notebooks.
 
-> Los datos y las credenciales no se incluyen en este repositorio. Los archivos descargados pueden contener identificadores y datos de terceros; obtén una copia local desde la fuente y revisa sus políticas antes de compartir resultados derivados.
+## Fuente de datos
 
-## Preguntas analizadas
+Los datos se descargan desde [Inside Airbnb - Get the Data](https://insideairbnb.com/get-the-data/), seleccionando Madrid, Comunidad de Madrid, Spain. Descarga los CSV listings, calendar y reviews de un mismo snapshot, descomprímelos si es necesario y guárdalos como `listings.csv`, `calendar.csv` y `reviews.csv` en `data/raw/`. Anota la fecha de captura: los resultados dependen del snapshot. Inside Airbnb solicita atribución y publica los conjuntos descargables bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); consulta también sus [políticas de datos](https://insideairbnb.com/data-policies/). Los CSV no se redistribuyen aquí.
 
-- ¿Cómo varían el precio y la concentración de alojamientos entre distritos y barrios?
-- ¿Qué diferencias hay por tipo de alojamiento y número de dormitorios?
-- ¿Qué proporción de la oferta corresponde a anfitriones con varias propiedades?
-- ¿Cómo evoluciona la disponibilidad y qué ocupación aproximada sugiere el calendario?
-- ¿Cómo se distribuyen las reseñas por mes y qué ingreso anual indicativo resulta de precio por noches ocupadas?
+## Pipeline reproducible
 
-Las estimaciones de ocupación e ingresos son aproximaciones calculadas a partir del calendario observado y del precio publicado; no representan ingresos reales ni reservas confirmadas.
+### 1. Entorno
+
+Requisitos: Python 3.10+, MySQL 8.0+. Desde la raíz del proyecto (macOS/Linux):
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+jupyter notebook
+```
+
+En Windows, activa el entorno con `.venv\Scripts\activate`.
+
+### 2. Inspección y limpieza
+
+1. Descarga los tres archivos de Madrid a `data/raw/`; no los subas a GitHub.
+2. Ejecuta `notebooks/00_prueba.ipynb` para revisar dependencias.
+3. Ejecuta `notebooks/01_exploracion.ipynb`. Lee listings, solo listing_id del calendario y campos de identificación/fecha de reviews; no carga el texto de reseñas.
+4. Ejecuta `notebooks/02_limpieza.ipynb`. Limpia precios, fechas y valores seleccionados de listings; elimina IDs duplicados y precios inválidos. Salida: `data/clean/listings_clean.csv`.
+5. Ejecuta `notebooks/03_limpieza_calendar_reviews.ipynb`. Procesa calendar en bloques de 1 millón de filas, limita filas a alojamientos válidos y convierte available t/f a 1/0. Filtra y deduplica reviews, conservando IDs y fecha. Salidas: `calendar_clean.csv` y `reviews_clean.csv` en data/clean/. La vista previa del calendario no es una salida final.
+
+### 3. MySQL y carga
+
+6. Inicia MySQL y crea una base dedicada al proyecto. Copia `.env.example` a `.env` y completa DB_USER, DB_PASSWORD, DB_HOST y DB_NAME. No publiques .env.
+7. Ejecuta `sql/01_esquema.sql` para crear hosts, listings, calendar y reviews, con relaciones y claves foráneas. **El script elimina las tablas existentes antes de recrearlas; usa una base dedicada.**
+8. Ejecuta `notebooks/04_carga_mysql.ipynb`. Inserta anfitriones y alojamientos antes de reviews y calendar. La carga vacía las tablas primero; repetirla reemplaza los datos.
+
+### 4. Validación y análisis
+
+9. Ejecuta `sql/03_validacion.sql` para comprobar conteos y relaciones huérfanas.
+10. Ejecuta `sql/02_analisis.sql` para explorar precios y oferta por zona/tipo, anfitriones, ocupación aproximada, reseñas e ingresos indicativos.
+11. Ejecuta `notebooks/05_analisis_modelos.ipynb` para gráficos, estimaciones, modelo de precio y tablas agregadas. Los gráficos se guardan en docs/ y los CSV BI en data/clean/bi/ (no versionados).
+
+La ocupación e ingresos son aproximaciones derivadas de disponibilidad y precio publicado, no reservas ni ingresos reales. La disponibilidad puede incluir bloqueos del anfitrión.
 
 ## Estructura
 
 ```text
 .
-├── data/                 # Datos locales; excluidos de Git
-├── docs/                 # Gráficos y diagrama entidad-relación
-├── notebooks/            # Exploración, limpieza, carga y análisis
-├── sql/
-│   ├── 01_esquema.sql    # Creación de base de datos y tablas
-│   ├── 02_analisis.sql   # Consultas de análisis
-│   └── 03_validacion.sql # Conteos y comprobación de relaciones
-├── .env.example          # Variables de conexión de ejemplo
+├── data/       # CSV raw y clean locales, excluidos de Git y regenerables
+├── docs/       # Gráficos, diagrama ER y modelo editable de Workbench
+├── notebooks/  # Inspección, limpieza, carga y análisis
+├── sql/        # Esquema, validación y consultas analíticas
+├── .env.example
+├── requirements.txt
 └── README.md
 ```
 
-## Requisitos
+`.env`, CSV de data/, PDF del informe y entornos locales venv/ y source/ se mantienen fuera del repositorio. .vscode/ y .DS_Store son configuración/metadatos locales. Las carpetas vacías dashboards/ y src/ son reservadas; no intervienen en el pipeline actual. El modelo conecta hosts 1:N listings; listings 1:N calendar y reviews. Diagrama: docs/Diagrama_Er.png; modelo editable: docs/MODELO_ER.PNG.mwb.
 
-- MySQL 8.0 o posterior (CTE y funciones de ventana).
-- Python 3.10+ y Jupyter para ejecutar los notebooks.
-- Paquetes usados en los notebooks: `pandas`, `numpy`, `sqlalchemy`, `pymysql`, `python-dotenv`, `matplotlib`, `seaborn` y `scikit-learn`.
+## Limitaciones
 
-## Preparación
-
-1. Descarga los archivos de Madrid desde [Inside Airbnb - Get the Data](https://insideairbnb.com/get-the-data/) y guárdalos en `data/raw/` con los nombres `listings.csv`, `calendar.csv` y `reviews.csv`. Comprueba la fecha de captura: los resultados dependen del snapshot. La fuente solicita atribución y publica sus conjuntos bajo CC BY 4.0; consulta sus [políticas de datos](https://insideairbnb.com/data-policies/).
-2. Ejecuta los notebooks `01_exploracion`, `02_limpieza` y `03_limpieza_calendar_reviews` en orden para generar los archivos limpios en `data/clean/`. `00_prueba` sirve para comprobar las dependencias.
-3. Crea una base MySQL dedicada para este proyecto. Copia `.env.example` a `.env` y completa usuario, contraseña, host y nombre de base de datos. No publiques `.env`.
-4. Ejecuta `sql/01_esquema.sql`. **Este script elimina y vuelve a crear las tablas del proyecto; úsalo solo en una base destinada a este análisis.**
-5. Ejecuta `notebooks/04_carga_mysql.ipynb` para cargar los CSV limpios. La primera celda de carga vacía las tablas antes de insertar los datos.
-6. Ejecuta `sql/03_validacion.sql` y luego `sql/02_analisis.sql`. También puedes continuar con `notebooks/05_analisis_modelos.ipynb`.
-
-## Modelo de datos
-
-`hosts` se relaciona uno a muchos con `listings`; cada alojamiento puede tener múltiples filas de calendario y reseñas. Las claves foráneas se definen en el esquema y las columnas de fecha usan el tipo `DATE`. El diagrama visual está en `docs/Diagrama_Er.png`.
-
-## Datos y atribución
-
-Los conjuntos de datos no se redistribuyen aquí. La fuente original es Inside Airbnb. Atribución sugerida: “Datos de Madrid de Inside Airbnb, [fecha de captura utilizada]”. Sustituye el marcador por la fecha real del snapshot cuando prepares una publicación o presentación.
-
-## Alcance y limitaciones
-
-El precio publicado no equivale al precio efectivamente pagado. La disponibilidad del calendario se usa como aproximación de ocupación y puede no distinguir reservas de bloqueos del anfitrión. Las reseñas son una señal parcial de actividad y no un conteo completo de estancias. Los resultados dependen del período descargado y de las decisiones de limpieza documentadas en los notebooks.
+Los resultados dependen de la captura y la limpieza. El precio publicado no es el pagado; disponibilidad no confirma reservas y las reseñas son una señal parcial de actividad.
